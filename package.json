@@ -1,0 +1,23 @@
+{
+  "name": "ship2shore-ops-center",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Ship2Shore CRM — a HighLevel-style control panel for TWIC vehicle escort bookings.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@hello-pangea/dnd": "^17.0.0",
+    "@supabase/supabase-js": "^2.45.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.2",
+    "vite": "^5.4.8"
+  }
+}
