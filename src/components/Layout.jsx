@@ -2,11 +2,11 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const LINKS = [
-  { to: '/', ico: '📊', label: 'Dashboard', end: true },
-  { to: '/contacts', ico: '👥', label: 'Contacts' },
-  { to: '/pipeline', ico: '🗂️', label: 'Pipeline' },
-  { to: '/conversations', ico: '💬', label: 'Conversations' },
-  { to: '/calendar', ico: '📅', label: 'Calendar' },
+  { to: '/', ico: '📊', label: 'Dashboard', short: 'Home', end: true },
+  { to: '/contacts', ico: '👥', label: 'Contacts', short: 'Contacts' },
+  { to: '/pipeline', ico: '🗂️', label: 'Pipeline', short: 'Pipeline' },
+  { to: '/conversations', ico: '💬', label: 'Conversations', short: 'Inbox' },
+  { to: '/calendar', ico: '📅', label: 'Calendar', short: 'Calendar' },
 ];
 
 export default function Layout({ children }) {
@@ -43,6 +43,20 @@ export default function Layout({ children }) {
         </div>
       </aside>
       <main className="main">{children}</main>
+
+      {/* Mobile bottom navigation — shown only on phone-sized screens */}
+      <nav className="bottom-nav">
+        {LINKS.map((l) => (
+          <NavLink key={l.to} to={l.to} end={l.end}>
+            <span className="ico">{l.ico}</span>
+            <span className="bn-label">{l.short}</span>
+          </NavLink>
+        ))}
+        <button type="button" onClick={signOut}>
+          <span className="ico">⎋</span>
+          <span className="bn-label">Sign out</span>
+        </button>
+      </nav>
     </div>
   );
 }
