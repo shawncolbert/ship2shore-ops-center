@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Topbar from '../components/Topbar.jsx';
+import SendEmailModal from '../components/SendEmailModal.jsx';
 import { initials, prettyPhone, money } from '../lib/format.js';
 import { calendlyPrefillUrl, mailtoUrl } from '../lib/config.js';
 
@@ -17,6 +18,7 @@ export default function ContactDetail() {
   const [edit, setEdit] = useState(false);
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -63,7 +65,7 @@ export default function ContactDetail() {
           <>
             <button className="btn ghost" onClick={() => nav('/contacts')}>← Back</button>
             {c.email && (
-              <a className="btn" href={mailtoUrl(c)}>✉️ Email</a>
+              <button className="btn" onClick={() => setEmailOpen(true)}>✉️ Email</button>
             )}
             <a className="btn accent" href={calendlyPrefillUrl(c)} target="_blank" rel="noreferrer">
               📅 Book
@@ -164,6 +166,8 @@ export default function ContactDetail() {
           </div>
         </div>
       </div>
+
+      {emailOpen && <SendEmailModal contact={c} onClose={() => setEmailOpen(false)} />}
     </>
   );
 }
@@ -174,6 +178,7 @@ function DeliveryOrders({ contact, opps, org, user }) {
   const [jobId, setJobId] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [info, setInfo] = useState('');
   const inputRef = useRef(null);
 
   async function load() {
@@ -243,6 +248,33 @@ function DeliveryOrders({ contact, opps, org, user }) {
     load();
   }
 
+  // Create a shareable link the customer opens to upload their own delivery order.
+  async function getUploadLink() {
+    if (!org?.id) return;
+    setBusy(true); setNote(''); setInfo('');
+    try {
+      const token = (crypto?.randomUUID?.() || `${Date.now()}${Math.random()}`).replace(/-/g, '');
+      const expires = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
+      const { error } = await supabase.from('upload_links').insert({
+        token,
+        org_id: org.id,
+        contact_id: contact.id,
+        opportunity_id: jobId || null,
+        created_by: user?.id || null,
+        expires_at: expires,
+        label: contact.full_name || null,
+      });
+      if (error) throw error;
+      const url = `${window.location.origin}/u/${token}`;
+      try { await navigator.clipboard.writeText(url); } catch { /* clipboard may be blocked */ }
+      setInfo(`Customer upload link (copied · valid 30 days): ${url}`);
+    } catch (err) {
+      setNote('Could not create link: ' + (err.message || err) + ' — run migration 0004_upload_links.sql.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const kb = (n) => (n ? `${Math.max(1, Math.round(n / 1024))} KB` : '');
 
   return (
@@ -256,6 +288,9 @@ function DeliveryOrders({ contact, opps, org, user }) {
               {opps.map((o) => <option key={o.id} value={o.id}>{o.title || 'Job'}</option>)}
             </select>
           )}
+          <button className="btn" disabled={busy} onClick={getUploadLink} title="Create a link the customer can use to upload their delivery order">
+            🔗 Request from customer
+          </button>
           <button className="btn primary" disabled={busy} onClick={() => inputRef.current?.click()}>
             {busy ? 'Uploading…' : '⬆️ Upload'}
           </button>
@@ -265,6 +300,7 @@ function DeliveryOrders({ contact, opps, org, user }) {
       </div>
       <div className="card-body">
         {note && <div className="notice err" style={{ margin: 16 }}>⚠️ {note}</div>}
+        {info && <div className="notice" style={{ margin: 16, wordBreak: 'break-all' }}>🔗 {info}</div>}
         {files === null ? (
           <div className="spinner" style={{ margin: 30 }} />
         ) : files.length === 0 ? (

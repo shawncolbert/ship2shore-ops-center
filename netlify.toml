@@ -2,6 +2,16 @@
   command = "npm run build"
   publish = "dist"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Keep function routes out of the SPA fallback
+[[redirects]]
+  from = "/.netlify/functions/*"
+  status = 200
+  force = false
+
 # SPA fallback so React Router deep links work on refresh
 [[redirects]]
   from = "/*"
