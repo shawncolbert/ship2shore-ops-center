@@ -77,8 +77,21 @@ POSTs to a per-org n8n webhook whenever an opportunity changes pipeline stage,
 so n8n can drive downstream automations. Set each tenant's webhook URL in the
 `automation_settings` table (see the file header for the exact insert).
 
+## Contact actions
+
+The contact detail page (`src/pages/ContactDetail.jsx`) has:
+- **✉️ Email** — opens a prefilled `mailto:` to the contact (email/phone are click-to-contact links too).
+- **📅 Book** — opens Calendly prefilled with the contact's name/email/phone, plus an **inline booking widget** embedded in a "Schedule appointment" section.
+- **Delivery Orders & Files** — upload PDFs/photos to a contact (optionally tagged to one of their jobs); stored in the private `delivery-orders` Supabase Storage bucket, listed with signed-URL downloads.
+
+Calendly URL defaults to `https://calendly.com/whaleyinc`; override per tenant with `VITE_CALENDLY_URL`.
+
 ## Migrations
 
 SQL under `supabase/migrations/` is applied against the Supabase project
 (`ofntwhbbhujwyttmvlew`) via the SQL editor or `supabase db execute`. Review
-each before running — they change RLS and add triggers.
+each before running — they change RLS, add triggers, and create a storage bucket.
+
+- `0001_self_serve_onboarding.sql` — onboarding RLS
+- `0002_n8n_stage_change_emitter.sql` — n8n webhook trigger
+- `0003_attachments_delivery_orders.sql` — attachments table + `delivery-orders` bucket (required for the Delivery Orders section)
