@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { supabase } from '../lib/supabase.js';
 
 const AuthContext = createContext(null);
@@ -8,6 +8,7 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [org, setOrg] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [orgChecked, setOrgChecked] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -29,28 +30,33 @@ export function AuthProvider({ children }) {
   }, []);
 
   // Load the signed-in user's profile + their organization (multi-tenant scope).
-  useEffect(() => {
+  // Exposed as a callback so onboarding can re-run it once a workspace is created.
+  const loadWorkspace = useCallback(async () => {
     if (!session?.user) {
       setProfile(null);
       setOrg(null);
+      setOrgChecked(false);
       return;
     }
-    (async () => {
-      const { data: prof } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', session.user.id)
-        .maybeSingle();
-      setProfile(prof);
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', session.user.id)
+      .maybeSingle();
+    setProfile(prof);
 
-      const { data: mem } = await supabase
-        .from('memberships')
-        .select('role, org_id, organizations ( id, name, slug )')
-        .limit(1)
-        .maybeSingle();
-      if (mem?.organizations) setOrg({ ...mem.organizations, role: mem.role });
-    })();
+    const { data: mem } = await supabase
+      .from('memberships')
+      .select('role, org_id, organizations ( id, name, slug )')
+      .limit(1)
+      .maybeSingle();
+    setOrg(mem?.organizations ? { ...mem.organizations, role: mem.role } : null);
+    setOrgChecked(true);
   }, [session]);
+
+  useEffect(() => {
+    loadWorkspace();
+  }, [loadWorkspace]);
 
   const value = {
     session,
@@ -58,6 +64,10 @@ export function AuthProvider({ children }) {
     profile,
     org,
     loading,
+    // A signed-in user who has finished the workspace lookup but belongs to no
+    // organization needs to create one (white-label self-serve onboarding).
+    needsOnboarding: !!session && orgChecked && !org,
+    reloadWorkspace: loadWorkspace,
     signInWithEmail: (email) =>
       supabase.auth.signInWithOtp({
         email,

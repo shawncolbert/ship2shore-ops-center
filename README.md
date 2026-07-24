@@ -56,4 +56,29 @@ deploys as-is.
 
 Every table carries `org_id` and is RLS-scoped. The app resolves the signed-in
 user's org from their `memberships` row, so a future agency tenant gets an
-isolated workspace by adding their org + membership — no code changes.
+isolated workspace.
+
+### Self-serve onboarding
+
+A signed-in user with **no** membership is routed to `src/pages/Onboarding.jsx`,
+which creates their organization, claims ownership, and seeds a default pipeline
++ the 6 stages — then drops them into the dashboard. New tenants provision
+themselves; no manual setup.
+
+This requires the RLS policies in
+`supabase/migrations/0001_self_serve_onboarding.sql` (create org, first-owner
+claim, seed pipeline/stages — each scoped to `auth.uid()`). Run that migration
+before using onboarding.
+
+## Automations (n8n)
+
+`supabase/migrations/0002_n8n_stage_change_emitter.sql` adds a trigger that
+POSTs to a per-org n8n webhook whenever an opportunity changes pipeline stage,
+so n8n can drive downstream automations. Set each tenant's webhook URL in the
+`automation_settings` table (see the file header for the exact insert).
+
+## Migrations
+
+SQL under `supabase/migrations/` is applied against the Supabase project
+(`ofntwhbbhujwyttmvlew`) via the SQL editor or `supabase db execute`. Review
+each before running — they change RLS and add triggers.
